@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>線対称な図形を描く練習アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti (お祝い紙吹雪) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    /* ドットのホバー時のパルスアニメーション */
+    .dot-hover:hover {
+      transform: scale(1.4);
+      transition: transform 0.15s ease-out;
+    }
+    /* シェイクアニメーション */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .shake-animation {
+      animation: shake 0.3s ease-in-out 2;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-indigo-600 text-white shadow-md py-4 px-6 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-indigo-600 p-2 rounded-lg shadow-inner">
+          <i data-lucide="pen-tool" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black tracking-wider">
+            線対称（せんたいしょう）作図ドリル
+          </h1>
+          <p class="text-xs text-indigo-100 font-bold">小学校6年生 算数「対称な図形」</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openHelpModal()" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1.5 transition-colors">
+          <i data-lucide="help-circle" class="w-4 h-4"></i> 線対称のひみつ
+        </button>
+        <button onclick="resetCurrentStage()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1.5 transition-colors">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> このステージをやり直す
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインレイアウト -->
+  <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6">
+    
+    <!-- 左側：ステージ選択・操作パネル -->
+    <section class="w-full lg:w-1/3 flex flex-col gap-4">
+      
+      <!-- ステージ選択カード -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5">
+        <h2 class="text-lg font-black text-slate-700 mb-3 flex items-center gap-2">
+          <i data-lucide="layers" class="text-indigo-500"></i>
+          ステージをえらぼう
+        </h2>
+        <div class="grid grid-cols-2 gap-2.5" id="stage-buttons-container">
+          <!-- JSでステージボタンを生成 -->
+        </div>
+      </div>
+
+      <!-- 操作ガイド・算数ヒント -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 flex-grow flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span id="stage-badge" class="bg-indigo-100 text-indigo-800 text-xs font-black px-2.5 py-1 rounded-full uppercase">STAGE 1</span>
+            <span id="axis-type-badge" class="bg-rose-100 text-rose-800 text-xs font-black px-2.5 py-1 rounded-full">たての軸</span>
+          </div>
+          <h3 id="stage-title" class="text-xl font-extrabold text-slate-800 mb-2">
+            かんたんな三角形
+          </h3>
+          <p id="stage-instruction" class="text-sm font-semibold text-slate-500 leading-relaxed mb-4">
+            赤い線（対称の軸）の右がわに、左がわと線対称になるように青い線を引いて、図形を完成させよう！
+          </p>
+
+          <!-- 算数的サポート機能 -->
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+            <h4 class="text-xs font-black text-amber-800 uppercase tracking-wider mb-2 flex items-center gap-1">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600"></i> ときかたのヒント
+            </h4>
+            <ul class="text-xs text-amber-900 font-medium space-y-2 leading-relaxed">
+              <li class="flex items-start gap-1.5">
+                <span class="text-amber-500 mt-0.5">●</span>
+                <span>対称の軸から<strong>「何マスはなれているか」</strong>を数えよう！</span>
+              </li>
+              <li class="flex items-start gap-1.5">
+                <span class="text-amber-500 mt-0.5">●</span>
+                <span>反対がわの、軸から<strong>同じ長さ</strong>のところに点をうつよ。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 補助ガイドのトグル -->
+        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="show-guide-lines" class="text-xs md:text-sm font-black text-slate-700 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="git-commit" class="w-4 h-4 text-emerald-500"></i>
+              ヒント補助線を表示する
+            </label>
+            <input type="checkbox" id="show-guide-lines" onchange="toggleGuideLines(this.checked)" class="w-10 h-5 bg-slate-200 checked:bg-emerald-500 rounded-full appearance-none relative cursor-pointer transition-colors before:content-[''] before:absolute before:w-4 before:h-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-5 before:transition-transform before:shadow">
+          </div>
+          <p class="text-[10px] text-slate-400 font-semibold">※ONにすると、対応する点から対称の軸までのマス目を教えてくれるよ！</p>
+        </div>
+      </div>
+
+      <!-- 判定とクリア状態 -->
+      <div id="check-panel" class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 flex flex-col items-center text-center gap-3">
+        <div id="feedback-message" class="hidden w-full p-3 rounded-xl font-bold text-sm border-2 text-center">
+          <!-- 正誤判定メッセージ -->
+        </div>
+        <div class="flex gap-2 w-full">
+          <button onclick="undoLastPoint()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-1 transition-colors">
+            <i data-lucide="corner-up-left" class="w-4 h-4"></i> 1つ消す
+          </button>
+          <button onclick="clearPlayerPath()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-1 transition-colors">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> 全部消す
+          </button>
+        </div>
+        <button onclick="checkPlayerSymmetry()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-base py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+          <i data-lucide="check-circle" class="w-5 h-5"></i> できた！あわせる
+        </button>
+      </div>
+
+    </section>
+
+    <!-- 右側：作図グリッド（方眼紙シアター） -->
+    <section class="w-full lg:w-2/3 flex flex-col items-center justify-center bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6 relative">
+      
+      <!-- グリッドの上部に、操作のためのクイックバー -->
+      <div class="w-full flex items-center justify-between mb-3 text-xs text-slate-400 font-bold border-b border-slate-100 pb-2">
+        <span class="flex items-center gap-1 text-indigo-600">
+          <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
+          ドットを順に選んで形を作ろう！
+        </span>
+        <span id="points-count" class="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md">
+          うった点: 0 / 必要な点: 0
+        </span>
+      </div>
+
+      <!-- インタラクティブ作図エリア (SVG) -->
+      <div class="relative w-full aspect-square max-w-[540px] bg-slate-50 border-2 border-slate-300 rounded-xl overflow-hidden shadow-inner">
+        
+        <!-- 背景グリッド線 ＆ お手本 ＆ プレイヤーの線を描画するメインSVG -->
+        <svg id="grid-svg" class="w-full h-full cursor-crosshair" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" onclick="handleSvgClick(event)">
+          <!-- 1. 背景グリッド（方眼）はJSで動的に描画 -->
+          <g id="grid-lines-group" stroke="#cbd5e1" stroke-width="1"></g>
+          
+          <!-- 2. 対称の軸（赤色の太い点線） -->
+          <line id="symmetry-axis-line" x1="0" y1="0" x2="0" y2="0" stroke="#f43f5e" stroke-width="5" stroke-dasharray="6,4" class="pointer-events-none drop-shadow-sm" />
+
+          <!-- 3. 算数ヒント補助線グループ -->
+          <g id="guide-lines-group" class="pointer-events-none"></g>
+
+          <!-- 4. お手本の図形（グレーの太い線） -->
+          <polygon id="guide-shape-polygon" fill="rgba(79, 70, 229, 0.08)" stroke="#64748b" stroke-width="5" stroke-linejoin="round" class="pointer-events-none" />
+
+          <!-- 5. プレイヤーが描いている途中の図形（青色の線） -->
+          <polyline id="player-polyline" fill="none" stroke="#2563eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" class="pointer-events-none" />
+          <!-- プレイヤーが完成（クローズ）させた場合のポリゴン面 -->
+          <polygon id="player-polygon" fill="rgba(37, 99, 235, 0.15)" stroke="none" class="pointer-events-none hidden" />
+
+          <!-- 6. お手本の頂点ドット（グレー） -->
+          <g id="guide-dots-group" class="pointer-events-none"></g>
+
+          <!-- 7. インタラクティブな交点ドット（プレイヤーがタップできる位置） -->
+          <g id="interactive-dots-group"></g>
+
+          <!-- 8. プレイヤーが打った頂点ドット（青） -->
+          <g id="player-dots-group"></g>
+        </svg>
+
+      </div>
+
+      <!-- グリッド下部ナビ -->
+      <div class="w-full mt-4 bg-slate-50 border border-slate-100 rounded-xl p-3 flex flex-wrap gap-4 items-center justify-between text-xs font-bold text-slate-500">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1">
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-400 inline-block"></span> お手本
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="w-3.5 h-3.5 rounded-full bg-blue-600 inline-block"></span> きみの線
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="w-4 h-0.5 border-t-2 border-dashed border-rose-500 inline-block"></span> 対称の軸
+          </span>
+        </div>
+        <p class="text-[11px] text-indigo-600">※最後の点をうったあとに「さいしょの点」をもう一回おすと、形がつながるよ！</p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- お勉強モーダル -->
+  <div id="help-modal" class="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 flex flex-col overflow-hidden border border-slate-100 animate-in fade-in zoom-in duration-200">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h3 class="text-xl font-black text-slate-800 flex items-center gap-2">
+          <i data-lucide="help-circle" class="text-indigo-600 w-6 h-6"></i>
+          線対称（せんたいしょう）のひみつ
+        </h3>
+        <button onclick="closeHelpModal()" class="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-full">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="flex-grow overflow-y-auto space-y-6 pr-1 max-h-[70vh]">
+        
+        <!-- 線対称の対応する点のルール -->
+        <div class="bg-rose-50/50 border border-rose-100 rounded-2xl p-4">
+          <h4 class="font-black text-rose-800 text-lg flex items-center gap-2 mb-2">
+            🔑 ルール 1：軸からの長さが同じ！
+          </h4>
+          <p class="text-sm text-slate-700 font-medium leading-relaxed">
+            線対称な図形では、折り目の線（対称の軸）から、対応する点までの「マスの数（長さ）」は、<strong>どちら側もまったく同じ</strong>になります。
+          </p>
+          <div class="bg-white p-3 rounded-xl border border-rose-100 flex justify-center mt-3">
+            <svg class="w-full max-w-[280px]" viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+              <!-- グリッド風 -->
+              <line x1="20" y1="50" x2="180" y2="50" stroke="#e2e8f0" />
+              <!-- 対称の軸 -->
+              <line x1="100" y1="10" x2="100" y2="90" stroke="#f43f5e" stroke-width="3" stroke-dasharray="3,2" />
+              <text x="105" y="20" fill="#f43f5e" font-size="8" font-weight="bold">対称の軸</text>
+              <!-- 点 -->
+              <circle cx="40" cy="50" r="4" fill="#64748b" />
+              <text x="35" y="42" fill="#64748b" font-size="8" font-weight="bold">点A</text>
+              <circle cx="160" cy="50" r="4" fill="#2563eb" />
+              <text x="155" y="42" fill="#2563eb" font-size="8" font-weight="bold">点A'</text>
+              <!-- 補助線 -->
+              <line x1="40" y1="50" x2="160" y2="50" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,3" />
+              <!-- 長さラベル -->
+              <text x="60" y="65" fill="#047857" font-size="8" font-weight="bold">3マス (同じ)</text>
+              <text x="115" y="65" fill="#047857" font-size="8" font-weight="bold">3マス (同じ)</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 垂直に交わるルール -->
+        <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4">
+          <h4 class="font-black text-indigo-800 text-lg flex items-center gap-2 mb-2">
+            🔑 ルール 2：直線と軸が直角に交わる！
+          </h4>
+          <p class="text-sm text-slate-700 font-medium leading-relaxed">
+            対応する点どうし（点Aと点A'）を結ぶ直線は、対称の軸と<strong>垂直（90度・直角）</strong>に交わります。斜めに曲がったりしません。
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 音声効果音（Web Audio API） & ロジック -->
+  <script>
+    // 13x13グリッドシステム（座標0〜12）
+    const GRID_SIZE = 12; // 最大インデックス
+    const SVG_VIEW_SIZE = 600;
+    const STEP = SVG_VIEW_SIZE / GRID_SIZE; // 1マスのサイズ（50px）
+
+    // 各ステージデータ
+    const stages = [
+      {
+        id: 1,
+        title: "かんたんな三角形",
+        axis: "vertical", // X = 6
+        axisVal: 6,
+        instruction: "赤い軸（たて）の右がわに、左がわと線対称な図形を描こう！",
+        // お手本図形の頂点パス（すべて 0〜12 のグリッドインデックス）
+        guidePath: [
+          {x: 6, y: 2},
+          {x: 2, y: 6},
+          {x: 6, y: 10}
+        ],
+        // 正解のパス（逆側）
+        correctPath: [
+          {x: 6, y: 2},
+          {x: 10, y: 6},
+          {x: 6, y: 10}
+        ]
+      },
+      {
+        id: 2,
+        title: "おうちの形",
+        axis: "vertical", // X = 6
+        axisVal: 6,
+        instruction: "おうちの右半分を描いて、かわいいおうちを完成させよう！",
+        guidePath: [
+          {x: 6, y: 2},
+          {x: 2, y: 5},
+          {x: 3, y: 5},
+          {x: 3, y: 10},
+          {x: 6, y: 10}
+        ],
+        correctPath: [
+          {x: 6, y: 2},
+          {x: 10, y: 5},
+          {x: 9, y: 5},
+          {x: 9, y: 10},
+          {x: 6, y: 10}
+        ]
+      },
+      {
+        id: 3,
+        title: "よこ軸の凸（とつ）型",
+        axis: "horizontal", // Y = 6
+        axisVal: 6,
+        instruction: "今度は横方向に対称の軸があるよ。下側に折り返そう！",
+        guidePath: [
+          {x: 2, y: 6},
+          {x: 2, y: 4},
+          {x: 4, y: 4},
+          {x: 4, y: 2},
+          {x: 8, y: 2},
+          {x: 8, y: 4},
+          {x: 10, y: 4},
+          {x: 10, y: 6}
+        ],
+        correctPath: [
+          {x: 2, y: 6},
+          {x: 2, y: 8},
+          {x: 4, y: 8},
+          {x: 4, y: 10},
+          {x: 8, y: 10},
+          {x: 8, y: 8},
+          {x: 10, y: 8},
+          {x: 10, y: 6}
+        ]
+      },
+      {
+        id: 4,
+        title: "ロケットのつばさ",
+        axis: "vertical", // X = 6
+        axisVal: 6,
+        instruction: "かっこいいロケットの右側のつばさを線対称に描こう！",
+        guidePath: [
+          {x: 6, y: 1},
+          {x: 5, y: 3},
+          {x: 2, y: 7},
+          {x: 2, y: 10},
+          {x: 4, y: 9},
+          {x: 6, y: 11}
+        ],
+        correctPath: [
+          {x: 6, y: 1},
+          {x: 7, y: 3},
+          {x: 10, y: 7},
+          {x: 10, y: 10},
+          {x: 8, y: 9},
+          {x: 6, y: 11}
+        ]
+      },
+      {
+        id: 5,
+        title: "ななめ軸の階段（超難問）",
+        axis: "diagonal", // X = Y
+        axisVal: null,
+        instruction: "ななめの軸は超むずかしいぞ！(X, Y)が(Y, X)に入れかわるよ！",
+        guidePath: [
+          {x: 2, y: 2},
+          {x: 2, y: 5},
+          {x: 4, y: 5},
+          {x: 4, y: 8},
+          {x: 8, y: 8}
+        ],
+        correctPath: [
+          {x: 2, y: 2},
+          {x: 5, y: 2},
+          {x: 5, y: 4},
+          {x: 8, y: 4},
+          {x: 8, y: 8}
+        ]
+      },
+      {
+        id: 6,
+        title: "自由（フリー）モード",
+        axis: "vertical",
+        axisVal: 6,
+        instruction: "左半分を自由にタップしてお手本を作り、右半分を作図してみよう！",
+        guidePath: [],
+        correctPath: []
+      }
+    ];
+
+    let currentStageIndex = 0;
+    let playerPath = []; // プレイヤーが入力した頂点リスト {x, y}
+    let isShapeClosed = false; // 形が閉じられたか
+    let showGuideLinesActive = false; // ガイド点線の表示ON/OFF
+    let freeModeGuidePath = []; // フリーモード時のお手本パス
+
+    // Web Audio APIのセットアップ
+    function playSound(type) {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContext();
+        if (type === 'correct') {
+          const now = ctx.currentTime;
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(523.25, now); // C5
+          osc1.frequency.setValueAtTime(659.25, now + 0.1); // E5
+          osc1.frequency.setValueAtTime(783.99, now + 0.2); // G5
+          osc1.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+          
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(261.63, now);
+          osc2.frequency.setValueAtTime(329.63, now + 0.1);
+          osc2.frequency.setValueAtTime(392.00, now + 0.2);
+          
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+          
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.6);
+          osc2.stop(now + 0.6);
+        } else if (type === 'incorrect') {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.linearRampToValueAtTime(130, now + 0.35);
+          
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'click') {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, now);
+          
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'remove') {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(450, now);
+          osc.frequency.linearRampToValueAtTime(300, now + 0.15);
+          
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+      } catch (e) {
+        console.log('Audio error:', e);
+      }
+    }
+
+    // アプリ初期化
+    function initApp() {
+      renderStageButtons();
+      loadStage(0);
+      drawBackgroundGrid();
+    }
+
+    // ステージボタン描画
+    function renderStageButtons() {
+      const container = document.getElementById('stage-buttons-container');
+      container.innerHTML = '';
+      
+      stages.forEach((stage, index) => {
+        const btn = document.createElement('button');
+        btn.onclick = () => loadStage(index);
+        btn.id = `stage-btn-${index}`;
+        
+        let difficultyText = "かんたん";
+        let diffColor = "bg-emerald-100 text-emerald-800 border-emerald-200";
+        if (stage.id === 2) { difficultyText = "かんたん"; }
+        if (stage.id === 3 || stage.id === 4) { 
+          difficultyText = "ふつう"; 
+          diffColor = "bg-blue-100 text-blue-800 border-blue-200";
+        }
+        if (stage.id === 5) { 
+          difficultyText = "むずかしい"; 
+          diffColor = "bg-rose-100 text-rose-800 border-rose-200";
+        }
+        if (stage.id === 6) { 
+          difficultyText = "つくる"; 
+          diffColor = "bg-purple-100 text-purple-800 border-purple-200";
+        }
+
+        btn.className = "flex flex-col items-center justify-between p-3 rounded-xl border-2 transition-all text-center h-22 bg-white hover:border-indigo-400";
+        btn.innerHTML = `
+          <span class="text-xs font-black text-slate-400 uppercase">ステージ ${stage.id}</span>
+          <span class="text-xs md:text-sm font-black text-slate-800 line-clamp-1">${stage.title}</span>
+          <span class="text-[9px] font-bold px-2 py-0.5 rounded border ${diffColor} mt-1">${difficultyText}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // 方眼グリッド線の描画
+    function drawBackgroundGrid() {
+      const group = document.getElementById('grid-lines-group');
+      group.innerHTML = '';
+
+      for (let i = 0; i <= GRID_SIZE; i++) {
+        const coord = i * STEP;
+        
+        // 縦線
+        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vLine.setAttribute("x1", coord);
+        vLine.setAttribute("y1", 0);
+        vLine.setAttribute("x2", coord);
+        vLine.setAttribute("y2", SVG_VIEW_SIZE);
+        vLine.setAttribute("stroke", i === 0 || i === GRID_SIZE ? "#475569" : "#cbd5e1");
+        vLine.setAttribute("stroke-width", i === 0 || i === GRID_SIZE ? "3" : "1");
+        group.appendChild(vLine);
+
+        // 横線
+        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hLine.setAttribute("x1", 0);
+        hLine.setAttribute("y1", coord);
+        hLine.setAttribute("x2", SVG_VIEW_SIZE);
+        hLine.setAttribute("y2", coord);
+        hLine.setAttribute("stroke", i === 0 || i === GRID_SIZE ? "#475569" : "#cbd5e1");
+        hLine.setAttribute("stroke-width", i === 0 || i === GRID_SIZE ? "3" : "1");
+        group.appendChild(hLine);
+      }
+    }
+
+    // 特定のステージをロード
+    function loadStage(index) {
+      playSound('click');
+      currentStageIndex = index;
+      const stage = stages[index];
+      
+      // ステージ選択ボタンのハイライト更新
+      stages.forEach((_, idx) => {
+        const btn = document.getElementById(`stage-btn-${idx}`);
+        if (idx === index) {
+          btn.className = "flex flex-col items-center justify-between p-3 rounded-xl border-2 transition-all text-center h-22 bg-indigo-50 border-indigo-600 shadow-sm";
+        } else {
+          btn.className = "flex flex-col items-center justify-between p-3 rounded-xl border-2 transition-all text-center h-22 bg-white hover:border-indigo-400 border-slate-200";
+        }
+      });
+
+      // パネルテキスト更新
+      document.getElementById('stage-badge').innerText = `STAGE ${stage.id}`;
+      document.getElementById('stage-title').innerText = stage.title;
+      document.getElementById('stage-instruction').innerText = stage.instruction;
+
+      let axisText = "たての軸";
+      let axisClass = "bg-rose-100 text-rose-800";
+      if (stage.axis === 'horizontal') {
+        axisText = "よこの軸";
+        axisClass = "bg-blue-100 text-blue-800";
+      } else if (stage.axis === 'diagonal') {
+        axisText = "ななめの軸";
+        axisClass = "bg-purple-100 text-purple-800";
+      }
+      const axisBadge = document.getElementById('axis-type-badge');
+      axisBadge.innerText = axisText;
+      axisBadge.className = `text-xs font-black px-2.5 py-1 rounded-full ${axisClass}`;
+
+      // プレイヤー作図状態クリア
+      playerPath = [];
+      isShapeClosed = false;
+      freeModeGuidePath = [];
+
+      // フィードバック非表示
+      const feedback = document.getElementById('feedback-message');
+      feedback.classList.add('hidden');
+
+      // 对称の軸をセット
+      drawSymmetryAxis(stage);
+
+      // お手本図形の描画
+      drawGuideShape(stage);
+
+      // プレイヤーがタップできるインタラクティブ交点ドットの更新
+      renderInteractiveDots(stage);
+
+      // プレイヤー作図＆補助線の更新
+      updatePlayerDrawing();
+    }
+
+    // 対称の軸（赤線）を描画
+    function drawSymmetryAxis(stage) {
+      const axisLine = document.getElementById('symmetry-axis-line');
+      if (stage.axis === 'vertical') {
+        const xCoord = stage.axisVal * STEP;
+        axisLine.setAttribute("x1", xCoord);
+        axisLine.setAttribute("y1", 0);
+        axisLine.setAttribute("x2", xCoord);
+        axisLine.setAttribute("y2", SVG_VIEW_SIZE);
+      } else if (stage.axis === 'horizontal') {
+        const yCoord = stage.axisVal * STEP;
+        axisLine.setAttribute("x1", 0);
+        axisLine.setAttribute("y1", yCoord);
+        axisLine.setAttribute("x2", SVG_VIEW_SIZE);
+        axisLine.setAttribute("y2", yCoord);
+      } else if (stage.axis === 'diagonal') {
+        // 斜め軸 X = Y
+        axisLine.setAttribute("x1", 0);
+        axisLine.setAttribute("y1", 0);
+        axisLine.setAttribute("x2", SVG_VIEW_SIZE);
+        axisLine.setAttribute("y2", SVG_VIEW_SIZE);
+      }
+    }
+
+    // お手本（ガイド図形）の描画
+    function drawGuideShape(stage) {
+      const polygon = document.getElementById('guide-shape-polygon');
+      const dotsGroup = document.getElementById('guide-dots-group');
+      dotsGroup.innerHTML = '';
+
+      let path = stage.guidePath;
+
+      // フリーモードでかつお手本が登録されている場合はそれを使う
+      if (stage.id === 6 && freeModeGuidePath.length > 0) {
+        path = freeModeGuidePath;
+      }
+
+      if (!path || path.length === 0) {
+        polygon.setAttribute("points", "");
+        return;
+      }
+
+      // 閉じた多角形用のポイント文字列作成
+      const pointsStr = path.map(p => `${p.x * STEP},${p.y * STEP}`).join(" ");
+      polygon.setAttribute("points", pointsStr);
+
+      // お手本の頂点ドットの描画（グレー）
+      path.forEach(p => {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", p.x * STEP);
+        circle.setAttribute("cy", p.y * STEP);
+        circle.setAttribute("r", 6);
+        circle.setAttribute("fill", "#64748b");
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "2");
+        dotsGroup.appendChild(circle);
+      });
+    }
+
+    // タップ・クリック可能な全グリッド交点ドットの生成
+    function renderInteractiveDots(stage) {
+      const group = document.getElementById('interactive-dots-group');
+      group.innerHTML = '';
+
+      for (let y = 0; y <= GRID_SIZE; y++) {
+        for (let x = 0; x <= GRID_SIZE; x++) {
+          
+          // ステージごとにプレイヤーが描画すべき許可エリアを制限（お手本側に描くのを防ぐ）
+          let isAllowed = false;
+          
+          if (stage.id === 6) {
+            // フリーモード：どこでも描画可能だが、お手本パスがまだ未完成（閉じていない）なら左側、完成したら右側
+            if (freeModeGuidePath.length === 0 || !isFreeModeGuideClosed()) {
+              // お手本描画：左側(X <= 6)
+              if (x <= 6) isAllowed = true;
+            } else {
+              // 作図練習：右側(X >= 6)
+              if (x >= 6) isAllowed = true;
+            }
+          } else {
+            // 固定ステージ
+            if (stage.axis === 'vertical') {
+              if (x >= stage.axisVal) isAllowed = true; // 右半分
+            } else if (stage.axis === 'horizontal') {
+              if (y >= stage.axisVal) isAllowed = true; // 下半分
+            } else if (stage.axis === 'diagonal') {
+              if (x >= y) isAllowed = true; // 対角線の右上半分
+            }
+          }
+
+          if (isAllowed) {
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", x * STEP);
+            circle.setAttribute("cy", y * STEP);
+            circle.setAttribute("r", 10); // タブレットでタップしやすいよう大きめの判定サイズ
+            circle.setAttribute("fill", "transparent"); // 普段は透明
+            circle.setAttribute("class", "cursor-pointer dot-hover");
+            
+            // 目印としてうっすら小さなドットを表示
+            const innerCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            innerCircle.setAttribute("cx", x * STEP);
+            innerCircle.setAttribute("cy", y * STEP);
+            innerCircle.setAttribute("r", 3);
+            innerCircle.setAttribute("fill", "#cbd5e1");
+            innerCircle.setAttribute("class", "pointer-events-none");
+            group.appendChild(innerCircle);
+
+            // インタラクション用イベント
+            circle.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              handleDotClick(x, y);
+            });
+            circle.addEventListener('touchstart', (e) => {
+              e.stopPropagation();
+              e.preventDefault(); // スクロール妨害防止
+              handleDotClick(x, y);
+            });
+
+            group.appendChild(circle);
+          }
+        }
+      }
+    }
+
+    // フリーモード時のお手本が閉じているかどうか
+    function isFreeModeGuideClosed() {
+      if (freeModeGuidePath.length < 3) return false;
+      const first = freeModeGuidePath[0];
+      const last = freeModeGuidePath[freeModeGuidePath.length - 1];
+      return first.x === last.x && first.y === last.y;
+    }
+
+    // ドットがクリックされた時
+    function handleDotClick(x, y) {
+      const stage = stages[currentStageIndex];
+
+      // フリーモード時の処理
+      if (stage.id === 6) {
+        if (!isFreeModeGuideClosed()) {
+          // お手本作成中
+          handleFreeModeGuideInput(x, y);
+          return;
+        }
+      }
+
+      // 通常の作図処理
+      if (isShapeClosed) {
+        // すでに閉じている場合は何もしない（消してから）
+        return;
+      }
+
+      playSound('click');
+
+      // もし最初の点と同じ点を選択し、かつ3点以上ある場合は「形を閉じる」
+      if (playerPath.length >= 3) {
+        const first = playerPath[0];
+        if (first.x === x && first.y === y) {
+          isShapeClosed = true;
+          // 最初と同じ点を末尾に追加してパスを閉じる
+          playerPath.push({x, y});
+          updatePlayerDrawing();
+          return;
+        }
+      }
+
+      // 既に直前の点と同じ場所を押した場合は無視
+      if (playerPath.length > 0) {
+        const last = playerPath[playerPath.length - 1];
+        if (last.x === x && last.y === y) return;
+      }
+
+      // 点を追加
+      playerPath.push({x, y});
+      
+      updatePlayerDrawing();
+    }
+
+    // フリーモードでのお手本入力ロジック
+    function handleFreeModeGuideInput(x, y) {
+      playSound('click');
+
+      if (freeModeGuidePath.length >= 3) {
+        const first = freeModeGuidePath[0];
+        if (first.x === x && first.y === y) {
+          freeModeGuidePath.push({x, y});
+          
+          // お手本完成！次のステップへ。案内を書き換え
+          document.getElementById('stage-instruction').innerText = "お見事！次はお手本と線対称になるよう、右半分に作図してみよう！";
+          playSound('correct');
+          
+          // インタラクティブなドットを「右側」向けに再レンダリング
+          renderInteractiveDots(stages[currentStageIndex]);
+          drawGuideShape(stages[currentStageIndex]);
+          return;
+        }
+      }
+
+      freeModeGuidePath.push({x, y});
+      drawGuideShape(stages[currentStageIndex]);
+    }
+
+    // プレイヤーの直前の点を1つ削除
+    function undoLastPoint() {
+      const stage = stages[currentStageIndex];
+      
+      // フリーモードで、まだお手本作成中の場合
+      if (stage.id === 6 && !isFreeModeGuideClosed() && freeModeGuidePath.length > 0) {
+        playSound('remove');
+        freeModeGuidePath.pop();
+        drawGuideShape(stage);
+        return;
+      }
+
+      if (playerPath.length > 0) {
+        playSound('remove');
+        playerPath.pop();
+        isShapeClosed = false;
+        
+        // もし形が閉じるのを解除した場合、末尾の重複を取り除く
+        if (playerPath.length > 0 && isShapeClosed) {
+          isShapeClosed = false;
+        }
+
+        // 判定メッセージを消す
+        document.getElementById('feedback-message').classList.add('hidden');
+        
+        updatePlayerDrawing();
+      }
+    }
+
+    // プレイヤーのパス全体をリセット
+    function clearPlayerPath() {
+      const stage = stages[currentStageIndex];
+      playSound('remove');
+
+      if (stage.id === 6) {
+        // フリーモード
+        if (!isFreeModeGuideClosed()) {
+          freeModeGuidePath = [];
+          drawGuideShape(stage);
+          return;
+        } else {
+          // お手本は維持したままプレイヤーの作図だけリセット
+          playerPath = [];
+          isShapeClosed = false;
+          updatePlayerDrawing();
+          return;
+        }
+      }
+
+      playerPath = [];
+      isShapeClosed = false;
+      document.getElementById('feedback-message').classList.add('hidden');
+      updatePlayerDrawing();
+    }
+
+    // 現在のステージ自体を初期状態からやり直す
+    function resetCurrentStage() {
+      loadStage(currentStageIndex);
+    }
+
+    // 最初の点と最後の点が重なっている場合に、閉じる重複点を取り除く正規化関数
+    function normalizePath(path) {
+      if (!path || path.length === 0) return [];
+      const result = [...path];
+      if (result.length > 1) {
+        const first = result[0];
+        const last = result[result.length - 1];
+        if (first.x === last.x && first.y === last.y) {
+          result.pop();
+        }
+      }
+      return result;
+    }
+
+    // プレイヤーの線、頂点、及びヒント用補助線の再描画
+    function updatePlayerDrawing() {
+      const polyline = document.getElementById('player-polyline');
+      const polygonFill = document.getElementById('player-polygon');
+      const dotsGroup = document.getElementById('player-dots-group');
+      const pointsCountLabel = document.getElementById('points-count');
+
+      dotsGroup.innerHTML = '';
+
+      // 1. 線の座標セット
+      const pointsStr = playerPath.map(p => `${p.x * STEP},${p.y * STEP}`).join(" ");
+      polyline.setAttribute("points", pointsStr);
+
+      // 閉じていたら、塗りつぶし用ポリゴンを表示
+      if (isShapeClosed) {
+        polygonFill.setAttribute("points", pointsStr);
+        polygonFill.classList.remove('hidden');
+      } else {
+        polygonFill.classList.add('hidden');
+      }
+
+      // 2. プレイヤーの頂点ドット（青色）の描画
+      playerPath.forEach((p, idx) => {
+        // 閉じるためにダブらせた最後の点は描画スキップ
+        if (isShapeClosed && idx === playerPath.length - 1) return;
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", p.x * STEP);
+        circle.setAttribute("cy", p.y * STEP);
+        
+        // 最初の点は少し大きく目立たせる
+        const isFirst = (idx === 0);
+        circle.setAttribute("r", isFirst ? 8 : 6);
+        circle.setAttribute("fill", isFirst ? "#f59e0b" : "#2563eb"); // 最初の点はオレンジ、他は青
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "2.5");
+
+        // アニメーション追加
+        if (idx === playerPath.length - 1 && !isShapeClosed) {
+          circle.setAttribute("class", "pulse-animation");
+        }
+
+        dotsGroup.appendChild(circle);
+      });
+
+      // 3. 点数カウント更新
+      const normPlayer = normalizePath(playerPath);
+      const targetCount = stages[currentStageIndex].id === 6 
+        ? Math.max(0, normalizePath(freeModeGuidePath).length) 
+        : stages[currentStageIndex].guidePath.length;
+
+      pointsCountLabel.innerText = `うった点: ${normPlayer.length} / 必要な点: ${targetCount}`;
+
+      // 4. 算数的補助線ガイドの再描画
+      drawGuideLines();
+    }
+
+    // 算数ヒント補助線（対応する点から軸までの等しい長さ）の描画
+    function drawGuideLines() {
+      const group = document.getElementById('guide-lines-group');
+      group.innerHTML = '';
+
+      if (!showGuideLinesActive) return;
+
+      const stage = stages[currentStageIndex];
+      let refPath = stage.guidePath;
+
+      if (stage.id === 6) {
+        refPath = freeModeGuidePath;
+      }
+
+      if (!refPath || refPath.length === 0) return;
+
+      // お手本の各点に対して、対称の軸までの垂直線 ＆ 対称位置までのガイド線を描く
+      refPath.forEach((guidePt, index) => {
+        // 末尾の重複点はスキップ
+        if (index > 0 && guidePt.x === refPath[0].x && guidePt.y === refPath[0].y) return;
+
+        let axisX, axisY, targetX, targetY;
+        let dist = 0;
+
+        if (stage.axis === 'vertical') {
+          // たて軸：Y座標は同じ。X座標が反転。
+          dist = Math.abs(stage.axisVal - guidePt.x);
+          targetX = stage.axisVal + (stage.axisVal - guidePt.x);
+          targetY = guidePt.y;
+          axisX = stage.axisVal;
+          axisY = guidePt.y;
+        } else if (stage.axis === 'horizontal') {
+          // よこ軸：X座標は同じ。Y座標が反転。
+          dist = Math.abs(stage.axisVal - guidePt.y);
+          targetX = guidePt.x;
+          targetY = stage.axisVal + (stage.axisVal - guidePt.y);
+          axisX = guidePt.x;
+          axisY = stage.axisVal;
+        } else if (stage.axis === 'diagonal') {
+          // ななめ軸 (X = Y)：(x, y)の対象は(y, x)。
+          dist = Math.abs(guidePt.x - guidePt.y) / Math.sqrt(2);
+          targetX = guidePt.y;
+          targetY = guidePt.x;
+          axisX = (guidePt.x + guidePt.y) / 2;
+          axisY = (guidePt.x + guidePt.y) / 2;
+        }
+
+        // 補助線（点線）をお手本点〜対応する正解点まで引く
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", guidePt.x * STEP);
+        line.setAttribute("y1", guidePt.y * STEP);
+        line.setAttribute("x2", targetX * STEP);
+        line.setAttribute("y2", targetY * STEP);
+        line.setAttribute("stroke", "#10b981");
+        line.setAttribute("stroke-width", "2");
+        line.setAttribute("stroke-dasharray", "4,4");
+        group.appendChild(line);
+
+        // 軸までのマスの数を吹き出しのように表示
+        if (dist > 0) {
+          // お手本側の中央位置にテキスト
+          const midX1 = ((guidePt.x + axisX) / 2) * STEP;
+          const midY1 = ((guidePt.y + axisY) / 2) * STEP;
+          
+          // 正解側の中央位置にテキスト
+          const midX2 = ((targetX + axisX) / 2) * STEP;
+          const midY2 = ((targetY + axisY) / 2) * STEP;
+
+          const displayDist = stage.axis === 'diagonal' ? Math.abs(guidePt.x - guidePt.y) : dist;
+          const unitText = stage.axis === 'diagonal' ? 'マス分' : 'マス';
+
+          // テキスト要素1（左/上）
+          const text1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text1.setAttribute("x", midX1);
+          text1.setAttribute("y", midY1 - 8);
+          text1.setAttribute("fill", "#047857");
+          text1.setAttribute("font-size", "11px");
+          text1.setAttribute("font-weight", "900");
+          text1.setAttribute("text-anchor", "middle");
+          text1.textContent = `${displayDist}${unitText}`;
+          group.appendChild(text1);
+
+          // テキスト要素2（右/下）
+          const text2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text2.setAttribute("x", midX2);
+          text2.setAttribute("y", midY2 - 8);
+          text2.setAttribute("fill", "#047857");
+          text2.setAttribute("font-size", "11px");
+          text2.setAttribute("font-weight", "900");
+          text2.setAttribute("text-anchor", "middle");
+          text2.textContent = `${displayDist}${unitText}`;
+          group.appendChild(text2);
+        }
+
+        // 直角マーク（∟）を軸との交差点に表示
+        if (stage.axis !== 'diagonal') {
+          const rectSize = 8;
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          
+          let pathD = "";
+          if (stage.axis === 'vertical') {
+            const dir = (guidePt.x < stage.axisVal) ? 1 : -1;
+            pathD = `M ${axisX * STEP} ${axisY * STEP - rectSize} 
+                     L ${axisX * STEP + dir * rectSize} ${axisY * STEP - rectSize} 
+                     L ${axisX * STEP + dir * rectSize} ${axisY * STEP}`;
+          } else {
+            const dir = (guidePt.y < stage.axisVal) ? 1 : -1;
+            pathD = `M ${axisX * STEP - rectSize} ${axisY * STEP} 
+                     L ${axisX * STEP - rectSize} ${axisY * STEP + dir * rectSize} 
+                     L ${axisX * STEP} ${axisY * STEP + dir * rectSize}`;
+          }
+
+          rect.setAttribute("d", pathD);
+          rect.setAttribute("fill", "none");
+          rect.setAttribute("stroke", "#10b981");
+          rect.setAttribute("stroke-width", "1.5");
+          group.appendChild(rect);
+        }
+      });
+    }
+
+    // 補助ガイド線のトグル
+    function toggleGuideLines(checked) {
+      playSound('click');
+      showGuideLinesActive = checked;
+      drawGuideLines();
+    }
+
+    // SVG上空欄クリック時の対策
+    function handleSvgClick(e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      const svgX = (clickX / rect.width) * SVG_VIEW_SIZE;
+      const svgY = (clickY / rect.height) * SVG_VIEW_SIZE;
+
+      const gridX = Math.round(svgX / STEP);
+      const gridY = Math.round(svgY / STEP);
+
+      const targetSvgX = gridX * STEP;
+      const targetSvgY = gridY * STEP;
+      const dist = Math.sqrt((svgX - targetSvgX) ** 2 + (svgY - targetSvgY) ** 2);
+
+      if (dist < 22) {
+        const stage = stages[currentStageIndex];
+        let isAllowed = false;
+
+        if (stage.id === 6) {
+          if (!isFreeModeGuideClosed()) {
+            if (gridX <= 6) isAllowed = true;
+          } else {
+            if (gridX >= 6) isAllowed = true;
+          }
+        } else {
+          if (stage.axis === 'vertical' && gridX >= stage.axisVal) isAllowed = true;
+          if (stage.axis === 'horizontal' && gridY >= stage.axisVal) isAllowed = true;
+          if (stage.axis === 'diagonal' && gridX >= gridY) isAllowed = true;
+        }
+
+        if (isAllowed) {
+          handleDotClick(gridX, gridY);
+        }
+      }
+    }
+
+    // プレイヤーの線が正しく線対称になっているかの判定
+    function checkPlayerSymmetry() {
+      const stage = stages[currentStageIndex];
+      const feedback = document.getElementById('feedback-message');
+      feedback.classList.remove('hidden');
+
+      let correctPath = stage.correctPath;
+
+      // フリーモードの場合の正解パスをその場で算出
+      if (stage.id === 6) {
+        if (!isFreeModeGuideClosed()) {
+          feedback.className = "w-full p-3 rounded-xl font-bold text-sm border-2 text-center bg-rose-50 border-rose-300 text-rose-800";
+          feedback.innerText = "まずは左がわに、自由にお手本（閉じた形）を描いてね！さいしょの点をもう一度押すと閉じられます。";
+          playSound('incorrect');
+          return;
+        }
+
+        // お手本の頂点から線対称な正解ルートを生成
+        correctPath = freeModeGuidePath.map(p => {
+          if (stage.axis === 'vertical') {
+            return { x: stage.axisVal + (stage.axisVal - p.x), y: p.y };
+          } else if (stage.axis === 'horizontal') {
+            return { x: p.x, y: stage.axisVal + (stage.axisVal - p.y) };
+          } else if (stage.axis === 'diagonal') {
+            return { x: p.y, y: p.x };
+          }
+        });
+      }
+
+      // 形が閉じられていない場合の警告
+      if (!isShapeClosed) {
+        feedback.className = "w-full p-3 rounded-xl font-bold text-sm border-2 text-center bg-rose-50 border-rose-300 text-rose-800 shake-animation";
+        feedback.innerText = "図形の線がつながっていないよ！最後に、さいしょにうったオレンジ色の点をもういちどタッチしてね！";
+        playSound('incorrect');
+        setTimeout(() => feedback.classList.remove('shake-animation'), 500);
+        return;
+      }
+
+      // 閉路の重複点を省いて、純粋な頂点のリスト同士を比較する
+      const normPlayer = normalizePath(playerPath);
+      const normCorrect = normalizePath(correctPath);
+
+      // 点数の不一致チェック
+      if (normPlayer.length !== normCorrect.length) {
+        showIncorrectFeedback(feedback, `うった角（かど）の数が、お手本とちがうみたいだよ。（きみの角: ${normPlayer.length}個、お手本: ${normCorrect.length}個）`);
+        return;
+      }
+
+      // パスのマッチングチェック（順回り・逆回り・開始点のズレを全て許容）
+      const isSymmetric = checkPathEquivalence(normPlayer, normCorrect);
+
+      if (isSymmetric) {
+        // 大正解！
+        playSound('correct');
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+
+        feedback.className = "w-full p-3 rounded-xl font-bold text-sm border-2 text-center bg-emerald-50 border-emerald-500 text-emerald-800";
+        feedback.innerHTML = `
+          <div class="flex items-center justify-center gap-1.5 text-lg font-black mb-1">
+            🎉 ばっちり大正解！
+          </div>
+          <p class="text-xs font-semibold">
+            対称の軸からの長さがすべて等しく、ぴったり重なるキレイな線対称の図形が描けました！
+          </p>
+        `;
+      } else {
+        // 不正解
+        const wrongPointCount = getWrongPointsCount(normPlayer, normCorrect);
+        showIncorrectFeedback(feedback, `点線折り目からの長さがちがう角（かど）が、およそ ${wrongPointCount} か所あるよ。`);
+      }
+    }
+
+    // 幾何学的に多角形のパスが同値（同じ形状で閉じている）かを判定する
+    function checkPathEquivalence(pA, pB) {
+      if (pA.length !== pB.length) return false;
+      const n = pA.length;
+
+      // 順方向のチェック
+      for (let offset = 0; offset < n; offset++) {
+        let match = true;
+        for (let i = 0; i < n; i++) {
+          const targetIdx = (i + offset) % n;
+          if (pA[i].x !== pB[targetIdx].x || pA[i].y !== pB[targetIdx].y) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return true;
+      }
+
+      // 逆方向（反対回り）のチェック
+      for (let offset = 0; offset < n; offset++) {
+        let match = true;
+        for (let i = 0; i < n; i++) {
+          const targetIdx = (n - 1 - i + offset) % n;
+          if (pA[i].x !== pB[targetIdx].x || pA[i].y !== pB[targetIdx].y) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return true;
+      }
+
+      return false;
+    }
+
+    // 間違っている点の個数を推測して、ヒントとして出力
+    function getWrongPointsCount(pA, pB) {
+      let wrongCount = 0;
+      pA.forEach(pt => {
+        const found = pB.some(cPt => cPt.x === pt.x && cPt.y === pt.y);
+        if (!found) wrongCount++;
+      });
+      return wrongCount === 0 ? 1 : wrongCount;
+    }
+
+    // 不正解時のエラーメッセージ表示
+    function showIncorrectFeedback(element, detailMsg) {
+      playSound('incorrect');
+      element.className = "w-full p-3 rounded-xl font-bold text-sm border-2 text-center bg-rose-50 border-rose-400 text-rose-800 shake-animation";
+      element.innerHTML = `
+        <div class="flex items-center justify-center gap-1.5 text-base font-black mb-1">
+          🤔 おしい！もう一度たしかめてみよう
+        </div>
+        <p class="text-xs font-semibold text-rose-600 leading-relaxed">
+          ${detailMsg}<br>
+          マスの数を「ヒント補助線」ボタンをONにして、たしかめてみてね！
+        </p>
+      `;
+      setTimeout(() => element.classList.remove('shake-animation'), 500);
+    }
+
+    // モーダル管理
+    function openHelpModal() {
+      playSound('click');
+      document.getElementById('help-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeHelpModal() {
+      playSound('click');
+      document.getElementById('help-modal').classList.add('hidden');
+    }
+
+    window.onload = function() {
+      initApp();
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
